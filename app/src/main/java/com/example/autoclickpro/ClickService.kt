@@ -72,7 +72,8 @@ class ClickService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
-    override fun onInterrupt() { stopClicking(); stopDetect() }
+    // The system calls this when focus/feedback changes (e.g. when another app opens). Must NOT stop clicking.
+    override fun onInterrupt() {}
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         hidePanel()

@@ -1,6 +1,8 @@
 package com.example.autoclickpro
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -11,14 +13,18 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var status: TextView
     private val fields = LinkedHashMap<String, EditText>()
+    private var crashShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val crash = CrashLog.read(this)
+        if (crash != null) { showCrash(crash); return }
         prefs = Prefs(this)
         val pad = (16 * resources.displayMetrics.density).toInt()
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 2, pad, pad) }
@@ -60,6 +66,34 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(col) })
     }
 
+    private fun showCrash(text: String) {
+        crashShown = true
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad * 2, pad, pad) }
+        col.addView(TextView(this).apply {
+            this.text = "The app crashed last time. Press Copy error and send the text to the developer."
+            textSize = 16f
+        })
+        col.addView(Button(this).apply {
+            this.text = "Copy error"
+            setOnClickListener {
+                val cm = this@MainActivity.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("crash", text))
+                Toast.makeText(this@MainActivity, "Copied", Toast.LENGTH_SHORT).show()
+            }
+        })
+        col.addView(Button(this).apply {
+            this.text = "Clear and open app"
+            setOnClickListener { CrashLog.clear(this@MainActivity); recreate() }
+        })
+        col.addView(TextView(this).apply {
+            this.text = text.take(3500)
+            textSize = 11f
+            setTextIsSelectable(true)
+        })
+        setContentView(ScrollView(this).apply { addView(col) })
+    }
+
     private fun field(parent: LinearLayout, label: String, key: String, value: Int) {
         parent.addView(TextView(this).apply { text = label; setPadding(0, 24, 0, 0) })
         val e = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER; setText(value.toString()) }
@@ -86,6 +120,6 @@ class MainActivity : Activity() {
         status.visibility = View.VISIBLE
     }
 
-    override fun onResume() { super.onResume(); updateStatus() }
-    override fun onPause() { super.onPause(); save() }
+    override fun onResume() { super.onResume(); if (!crashShown) updateStatus() }
+    override fun onPause() { super.onPause(); if (!crashShown) save() }
 }
