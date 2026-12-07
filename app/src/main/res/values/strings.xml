@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AutoClick Pro</string>
+    <string name="service_desc">Performs taps on the screen at the point you choose, to automate repeated tapping. Nothing is read from other apps.</string>
+</resources>
